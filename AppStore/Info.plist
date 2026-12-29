@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Xcode adds the other keys, which are build settings that begin with INFOPLIST_KEY. -->
+<plist version="1.0">
+<dict>
+  <key>DeribaWebsite</key>
+  <string>$(DERIBA_WEBSITE)</string>
+</dict>
+</plist>

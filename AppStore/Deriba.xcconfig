@@ -1,0 +1,59 @@
+// The identity of the App Store app. Each configuration of the project is
+// based on this file.
+//
+// Put the values of your developer account into the file Local.xcconfig
+// beside this file. It replaces the values below, and it is not under
+// version control. For example:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   CODE_SIGN_IDENTITY = Apple Development
+//   PRODUCT_BUNDLE_IDENTIFIER = com.example.Deriba
+//   DERIBA_WEBSITE = example.com
+
+// The login agent has this identifier followed by .agent, and the
+// notifications come from this identifier followed by .notifier.
+PRODUCT_BUNDLE_IDENTIFIER = org.deriba.Deriba
+
+// The team identifier of the Apple Developer account, and the certificate
+// of the signature. Without a team, Xcode signs the app to run on this Mac
+// alone. With a team, set CODE_SIGN_IDENTITY to Apple Development. archive.sh
+// signs the app for the App Store with its own certificate and profile.
+// embed.sh signs the embedded programs with the same identity.
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+
+// The app group that the app shares with its login agent. Deriba keeps the
+// configuration and the measurements in the container of this group. Keep
+// the name short, because the path of the daemon's socket contains it
+// (wiki/developers/app-store.md of Deriba, "App group"). Without a team,
+// the group is local.deriba, and macOS asks before the app uses it.
+APP_GROUP = $(DEVELOPMENT_TEAM:default=local).deriba
+
+// The domain of the website, such as example.com. The Help menu opens its
+// pages /app-store/privacy/ and /app-store/support/, and in the app from the
+// website /privacy/ and /support/. Write it without https://, because two
+// slashes start a comment here. Without a domain, the menu has no links, and
+// the archive for the App Store fails.
+DERIBA_WEBSITE =
+
+// App Store Connect accepts versions of one to three integers.
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+// The oldest macOS of the app, as in Package.swift. The archive fails when
+// an embedded program needs a newer macOS.
+MACOSX_DEPLOYMENT_TARGET = 26.0
+
+// Package.swift explains these settings of the compiler. The setting
+// SWIFT_TREAT_WARNINGS_AS_ERRORS cannot replace the first flag, because
+// Xcode writes it behind -Wwarning. A deprecation would then stop the build.
+OTHER_SWIFT_FLAGS = -warnings-as-errors -Wwarning DeprecatedDeclaration
+SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES
+SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
+
+// The deriba_cli repository with the output of `make build`. The last
+// build phase runs its contrib/macos/appstore/embed.sh.
+DERIBA_ROOT = $(SRCROOT)/../../deriba_cli
+
+#include? "Local.xcconfig"

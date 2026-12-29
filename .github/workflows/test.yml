@@ -1,0 +1,67 @@
+# README.md describes this workflow.
+name: test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+    # ListingTests checks the texts in Listing.md. No test reads the other Markdown files of this repository.
+    paths: ['**', '!**/*.md', 'AppStore/Listing.md']
+  # Pull requests do not start this workflow because a minute on a Mac costs ten times as much as on Linux.
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # The Xcode with which the app is developed. The default of the runner is older, and a new
+      # warning stops the build.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      HAS_CLI: ${{ secrets.DERIBA_READ_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: deriba_macos
+          persist-credentials: false
+      - if: env.HAS_CLI != 'true'
+        run: |
+          echo "::warning::The tests with Deriba and the archive are skipped, because the secret DERIBA_READ_TOKEN is missing (README.md)."
+          echo "DERIBA_WITHOUT_PROGRAM=1" >> "$GITHUB_ENV"
+      # The tests and the archive look for this repository beside deriba_macos.
+      - if: env.HAS_CLI == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/deriba_cli
+          token: ${{ secrets.DERIBA_READ_TOKEN }}
+          path: deriba_cli
+          persist-credentials: false
+      - if: env.HAS_CLI == 'true'
+        uses: ./deriba_cli/.github/actions/tools
+      - if: env.HAS_CLI == 'true'
+        run: make -C deriba_cli build
+      # The runner has three cores.
+      - run: deriba_macos/Tests/quick.sh 3
+      - run: sh deriba_macos/AppStore/archive-test.sh
+      - run: sh deriba_macos/Website/build-test.sh
+      # What GraphPictureTests drew, and the differences from the pictures of the repository.
+      - if: failure()
+        run: echo "PICTURES=$(getconf DARWIN_USER_TEMP_DIR)deriba-pictures-*" >> "$GITHUB_ENV"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: ${{ env.PICTURES }}
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Archive the app for the App Store without a signature
+        if: env.HAS_CLI == 'true'
+        run: |
+          xcodebuild archive -quiet -project deriba_macos/AppStore/Deriba.xcodeproj -scheme Deriba \
+            -archivePath "$RUNNER_TEMP/Deriba.xcarchive" CODE_SIGNING_ALLOWED=NO DERIBA_WEBSITE=example.com
